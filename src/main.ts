@@ -14,6 +14,7 @@ import {
 } from './modules/qr-debug';
 import { runSecurityTests } from './modules/security-tests';
 import QRCode from 'qrcode';
+import { fabricateGM2Credential } from './modules/gm2-generator';
 
 const STORAGE_KEYS = {
   CARD_NUMBER: 'bf_card_number',
@@ -42,21 +43,14 @@ const VIEW_DEBUG: ViewConfig = {
   progressFromFull: true
 };
 
-async function generateHash(cardNr: string, constant: string, iat: number, deviceId: string): Promise<string> {
-  const dataToHash = cardNr + constant + iat + deviceId;
-  const encoder = new TextEncoder();
-  const data = encoder.encode(dataToHash);
-
-  const hashBuffer = await crypto.subtle.digest('SHA-256', data);
-  const hashArray = Array.from(new Uint8Array(hashBuffer));
-  const hashHex = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
-  return hashHex.slice(-8).toUpperCase();
-}
-
 async function generateQRCodeData(cardNumber: string, constant: string, deviceId: string): Promise<string> {
-  const timestamp = Math.floor(Date.now() / 1000);
-  const hash = await generateHash(cardNumber, constant, timestamp, deviceId);
-  return `GM2:${cardNumber}:${constant}:${timestamp}:${hash}`;
+  const credential = await fabricateGM2Credential({
+    cardNumber,
+    constant,
+    deviceId
+  });
+
+  return credential.raw;
 }
 
 async function displayQRCode(view: ViewConfig, cardNumber: string, constant: string, deviceId: string) {
