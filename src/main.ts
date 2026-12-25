@@ -130,6 +130,7 @@ function setupQRLab(): void {
   const data = document.getElementById('labQrData');
   const status = document.getElementById('labQrStatus');
   const logs = document.getElementById('labLogs');
+  const progressBar = document.getElementById('labProgressBar');
 
   const startBtn = document.getElementById('labStartBtn');
   const stopBtn = document.getElementById('labStopBtn');
@@ -144,6 +145,7 @@ function setupQRLab(): void {
     !(data instanceof HTMLElement) ||
     !(status instanceof HTMLElement) ||
     !(logs instanceof HTMLElement) ||
+    !(progressBar instanceof HTMLElement) ||
     !(startBtn instanceof HTMLButtonElement) ||
     !(stopBtn instanceof HTMLButtonElement) ||
     !(clearBtn instanceof HTMLButtonElement) ||
@@ -159,6 +161,7 @@ function setupQRLab(): void {
   const labData = data;
   const labStatus = status;
   const labLogs = logs;
+  const labProgressBar = progressBar;
 
   let timer: ReturnType<typeof createQRTimer> | null = null;
 
@@ -177,6 +180,7 @@ function setupQRLab(): void {
 
     await renderQRCode(labCanvas, payload);
 
+    labProgressBar.style.width = '0%';
     labData.textContent = serializePayload(payload);
 
     labStatus.textContent =
@@ -264,7 +268,7 @@ function setupQRLab(): void {
       config.style.display = 'none';
     }
 
-    labSection.style.display = 'block';
+    labSection.style.display = 'flex';
 
     logEvent('lab_opened');
 

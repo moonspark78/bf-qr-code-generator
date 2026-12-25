@@ -48,6 +48,9 @@
 
       <button id="generateBtn" class="btn">Generate QR Code</button>
       <button id="debugBtn" class="btn-debug" type="button">Mode debug</button>
+      <button id="labBtn" class="btn-debug" type="button">
+        Open QR Lab
+      </button>
     </div>
 
     <!-- Debug / original QR Display -->
@@ -106,6 +109,62 @@
         </button>
       </div>
     </div>
+
+
+<div id="labSection" style="display: none">
+  <div class="qr-header">
+    <button id="labBackBtn" class="icon-btn" type="button" aria-label="Retour">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+        stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"
+        aria-hidden="true">
+        <line x1="6" y1="6" x2="18" y2="18"></line>
+        <line x1="18" y1="6" x2="6" y2="18"></line>
+      </svg>
+    </button>
+  </div>
+
+  <div class="qr-body">
+    <div class="qr-stack">
+      <div class="qr-card-wrap">
+        <div class="qr-inner">
+          <canvas id="labQrCanvas"></canvas>
+          <span class="qr-badge">SYNTHETIC LAB1</span>
+        </div>
+      </div>
+
+      <div class="qr-progress">
+        <div id="labProgressBar" class="qr-progress-bar"></div>
+      </div>
+    </div>
+
+    <div class="qr-text">
+      <h1 class="qr-title">Votre code QR</h1>
+      <p class="qr-description">
+        Scannez ce code QR pour entrer dans le club ou pour profiter des
+        Options. Présentez votre code QR à environ 20 cm du scanner.
+      </p>
+    </div>
+  </div>
+
+  <div class="qr-cta-wrap">
+    <button id="labStartBtn" class="btn-cta" type="button">
+      Start refresh
+    </button>
+    <details class="lab-tools">
+      <summary class="btn-feedback">QR Lab tools</summary>
+      <p id="labQrStatus">Ready</p>
+      <p id="labQrData" class="qr-data"></p>
+      <button id="labStopBtn" class="btn-feedback" type="button">
+        Stop refresh
+      </button>
+      <button id="labClearLogsBtn" class="btn-feedback" type="button">
+        Clear logs
+      </button>
+      <pre id="labLogs"></pre>
+    </details>
+  </div>
+</div>
+
 
     <script src="dist/main.js"></script>
     <script>

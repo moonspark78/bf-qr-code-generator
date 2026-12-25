@@ -227,7 +227,8 @@ button {
 /* ------------------------------------------------------------------
    QR display screen — full-screen layout per spec
    ------------------------------------------------------------------ */
-#qrSection {
+#qrSection,
+#labSection {
   position: fixed;
   inset: 0;
   background: var(--c-bg);
@@ -307,7 +308,8 @@ button {
   width: 100%;
 }
 
-#qrCanvas {
+#qrCanvas,
+#labQrCanvas {
   width: 100%;
   max-width: 100%;
   height: auto;
@@ -423,7 +425,23 @@ button {
     font-size: 20px;
   }
 
-  #qrCanvas {
+  #qrCanvas,
+  #labQrCanvas {
     width: 75vw;
   }
+}
+
+.lab-tools > summary {
+  display: block;
+  list-style: none;
+}
+
+.lab-tools > summary::-webkit-details-marker {
+  display: none;
+}
+
+#labLogs {
+  max-height: 100px;
+  overflow-y: auto;
+  font-size: 10px;
 }
