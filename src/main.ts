@@ -1,7 +1,8 @@
 import {
   createPayload,
   renderQRCode,
-  serializePayload
+  serializePayload,
+  type QRPayload
 } from './modules/qr-generator';
 
 import { createQRTimer } from './modules/qr-timer';
@@ -11,6 +12,7 @@ import {
   getLogs,
   clearLogs
 } from './modules/qr-debug';
+import { runSecurityTests } from './modules/security-tests';
 import QRCode from 'qrcode';
 
 const STORAGE_KEYS = {
@@ -137,6 +139,9 @@ function setupQRLab(): void {
   const clearBtn = document.getElementById('labClearLogsBtn');
   const backBtn = document.getElementById('labBackBtn');
   const labBtn = document.getElementById('labBtn');
+  const securityTestBtn = document.getElementById('labSecurityTestBtn');
+  const securitySummary = document.getElementById('labSecuritySummary');
+  const securityResults = document.getElementById('labSecurityResults');
 
   // Vérifier que tous les éléments HTML existent
   if (
@@ -150,7 +155,10 @@ function setupQRLab(): void {
     !(stopBtn instanceof HTMLButtonElement) ||
     !(clearBtn instanceof HTMLButtonElement) ||
     !(backBtn instanceof HTMLButtonElement) ||
-    !(labBtn instanceof HTMLButtonElement)
+    !(labBtn instanceof HTMLButtonElement) ||
+    !(securityTestBtn instanceof HTMLButtonElement) ||
+    !(securitySummary instanceof HTMLElement) ||
+    !(securityResults instanceof HTMLElement)
   ) {
     console.error('[QR LAB] Required HTML elements are missing');
     return;
@@ -162,6 +170,8 @@ function setupQRLab(): void {
   const labStatus = status;
   const labLogs = logs;
   const labProgressBar = progressBar;
+  const labSecuritySummary = securitySummary;
+  const labSecurityResults = securityResults;
 
   let timer: ReturnType<typeof createQRTimer> | null = null;
 
@@ -174,23 +184,26 @@ function setupQRLab(): void {
       .join('\n');
   }
 
+  let currentLabPayload: QRPayload | null = null;
+
   // Générer un QR synthétique LAB1
   async function generateSyntheticQR(): Promise<void> {
-    const payload = createPayload();
+    currentLabPayload = await createPayload();
 
-    await renderQRCode(labCanvas, payload);
+    await renderQRCode(labCanvas, currentLabPayload);
 
     labProgressBar.style.width = '0%';
-    labData.textContent = serializePayload(payload);
+    labData.textContent = serializePayload(currentLabPayload);
 
     labStatus.textContent =
-      `QR generated — expires at ${new Date(
-        payload.expiresAt * 1000
-      ).toLocaleTimeString()}`;
+      `QR generated — expires at ${
+        new Date(currentLabPayload.expiresAt * 1000).toLocaleTimeString()
+      }`;
 
     logEvent('synthetic_qr_generated', {
-      sessionId: payload.sessionId,
-      expiresAt: payload.expiresAt
+      sessionId: currentLabPayload.sessionId,
+      tokenId: currentLabPayload.tokenId,
+      expiresAt: currentLabPayload.expiresAt
     });
 
     refreshLogs();
@@ -241,6 +254,55 @@ function setupQRLab(): void {
     logEvent('logs_cleared');
 
     refreshLogs();
+  });
+
+  securityTestBtn.addEventListener('click', async () => {
+    securityTestBtn.disabled = true;
+    labSecuritySummary.textContent = 'Running tests...';
+    labSecurityResults.textContent = '';
+
+    try {
+      if (!currentLabPayload) {
+        labSecuritySummary.textContent = 'Generate a QR before running tests.';
+        return;
+      }
+
+      timer?.stop();
+
+      const payloadToTest: QRPayload = { ...currentLabPayload };
+      const results = await runSecurityTests(payloadToTest);
+
+      const passed = results.filter(
+        result => result.status === 'PASS'
+      ).length;
+
+      const failed = results.length - passed;
+
+      labSecuritySummary.textContent =
+        `${passed}/${results.length} tests passed — ${failed} failed`;
+
+      labSecurityResults.textContent = results.map(result =>
+        [
+          `[${result.status}] ${result.name}`,
+          `Duration: ${result.durationMs} ms`,
+          result.details
+        ].join('\n')
+      ).join('\n\n');
+
+      results.forEach(result => {
+        logEvent('security_test_result', result);
+      });
+
+      refreshLogs();
+    } catch (error) {
+      labSecuritySummary.textContent = 'Test execution error';
+      labSecurityResults.textContent = String(error);
+
+      logEvent('security_test_error', String(error));
+      refreshLogs();
+    } finally {
+      securityTestBtn.disabled = false;
+    }
   });
 
   // Revenir à la configuration
