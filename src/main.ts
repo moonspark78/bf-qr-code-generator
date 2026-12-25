@@ -1,3 +1,16 @@
+import {
+  createPayload,
+  renderQRCode,
+  serializePayload
+} from './modules/qr-generator';
+
+import { createQRTimer } from './modules/qr-timer';
+
+import {
+  logEvent,
+  getLogs,
+  clearLogs
+} from './modules/qr-debug';
 import QRCode from 'qrcode';
 
 const STORAGE_KEYS = {
@@ -70,6 +83,8 @@ async function displayQRCode(view: ViewConfig, cardNumber: string, constant: str
 let refreshInterval: number | null = null;
 
 function startQRRefresh(view: ViewConfig, cardNumber: string, constant: string, deviceId: string) {
+  stopQRRefresh();
+
   const REFRESH_INTERVAL = 5000;
   const progressBar = view.progressBarId
     ? (document.getElementById(view.progressBarId) as HTMLDivElement | null)
@@ -109,7 +124,156 @@ function stopQRRefresh() {
   }
 }
 
+function setupQRLab(): void {
+  const section = document.getElementById('labSection');
+  const canvas = document.getElementById('labQrCanvas');
+  const data = document.getElementById('labQrData');
+  const status = document.getElementById('labQrStatus');
+  const logs = document.getElementById('labLogs');
+
+  const startBtn = document.getElementById('labStartBtn');
+  const stopBtn = document.getElementById('labStopBtn');
+  const clearBtn = document.getElementById('labClearLogsBtn');
+  const backBtn = document.getElementById('labBackBtn');
+  const labBtn = document.getElementById('labBtn');
+
+  // Vérifier que tous les éléments HTML existent
+  if (
+    !(section instanceof HTMLElement) ||
+    !(canvas instanceof HTMLCanvasElement) ||
+    !(data instanceof HTMLElement) ||
+    !(status instanceof HTMLElement) ||
+    !(logs instanceof HTMLElement) ||
+    !(startBtn instanceof HTMLButtonElement) ||
+    !(stopBtn instanceof HTMLButtonElement) ||
+    !(clearBtn instanceof HTMLButtonElement) ||
+    !(backBtn instanceof HTMLButtonElement) ||
+    !(labBtn instanceof HTMLButtonElement)
+  ) {
+    console.error('[QR LAB] Required HTML elements are missing');
+    return;
+  }
+
+  const labSection = section;
+  const labCanvas = canvas;
+  const labData = data;
+  const labStatus = status;
+  const labLogs = logs;
+
+  let timer: ReturnType<typeof createQRTimer> | null = null;
+
+  // Actualiser les logs
+  function refreshLogs(): void {
+    labLogs.textContent = getLogs()
+      .map(entry =>
+        `${entry.timestamp} | ${entry.event} | ${JSON.stringify(entry.details ?? '')}`
+      )
+      .join('\n');
+  }
+
+  // Générer un QR synthétique LAB1
+  async function generateSyntheticQR(): Promise<void> {
+    const payload = createPayload();
+
+    await renderQRCode(labCanvas, payload);
+
+    labData.textContent = serializePayload(payload);
+
+    labStatus.textContent =
+      `QR generated — expires at ${new Date(
+        payload.expiresAt * 1000
+      ).toLocaleTimeString()}`;
+
+    logEvent('synthetic_qr_generated', {
+      sessionId: payload.sessionId,
+      expiresAt: payload.expiresAt
+    });
+
+    refreshLogs();
+  }
+
+  // Démarrer la génération automatique
+  startBtn.addEventListener('click', () => {
+    if (timer?.isRunning()) {
+      return;
+    }
+
+    timer = createQRTimer({
+      intervalMs: 5000,
+
+      onTick: generateSyntheticQR,
+
+      onError: error => {
+        logEvent('generation_error', String(error));
+        labStatus.textContent = 'Generation error';
+        refreshLogs();
+      }
+    });
+
+    logEvent('timer_started');
+
+    timer.start();
+
+    labStatus.textContent = 'QR Lab running';
+
+    refreshLogs();
+  });
+
+  // Arrêter la génération automatique
+  stopBtn.addEventListener('click', () => {
+    timer?.stop();
+
+    logEvent('timer_stopped');
+
+    labStatus.textContent = 'Refresh stopped';
+
+    refreshLogs();
+  });
+
+  // Effacer les logs
+  clearBtn.addEventListener('click', () => {
+    clearLogs();
+
+    logEvent('logs_cleared');
+
+    refreshLogs();
+  });
+
+  // Revenir à la configuration
+  backBtn.addEventListener('click', () => {
+    timer?.stop();
+
+    labSection.style.display = 'none';
+
+    const config = document.getElementById('configSection');
+
+    if (config instanceof HTMLElement) {
+      config.style.display = 'block';
+    }
+
+    logEvent('lab_closed');
+
+    refreshLogs();
+  });
+
+  // Ouvrir le laboratoire
+  labBtn.addEventListener('click', () => {
+    const config = document.getElementById('configSection');
+
+    if (config instanceof HTMLElement) {
+      config.style.display = 'none';
+    }
+
+    labSection.style.display = 'block';
+
+    logEvent('lab_opened');
+
+    refreshLogs();
+  });
+}
+
 document.addEventListener('DOMContentLoaded', () => {
+  setupQRLab();
   const configSection = document.getElementById('configSection') as HTMLDivElement;
   const qrSection = document.getElementById('qrSection') as HTMLDivElement;
   const qrSectionDebug = document.getElementById('qrSectionDebug') as HTMLDivElement;
