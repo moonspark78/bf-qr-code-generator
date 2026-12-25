@@ -37,4 +37,7 @@ export async function renderQRCode(
     margin: 1,
     errorCorrectionLevel: 'M'
   });
+
+  canvas.style.width = '';
+  canvas.style.height = '';
 }
